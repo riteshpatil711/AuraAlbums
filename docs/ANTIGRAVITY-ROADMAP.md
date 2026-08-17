@@ -497,6 +497,90 @@ A task is done when **all** of these are true. Not most.
 
 ---
 
+# PART 6.5 — Standing requirements (apply to every milestone)
+
+## 6.5.1 Ship an installable macOS `.dmg` at every milestone
+
+**This is a hard requirement from the first week, not a release-time activity.**
+I need to install the app on a MacBook and see the UI, the work in progress, and
+the actual output — screenshots and logs are not a substitute for using it.
+
+- A `.dmg` is produced by CI on every merge to a milestone branch, and by hand on request.
+- Naming: `AuraAlbums-<milestone>-<YYYYMMDD>-<shortsha>.dmg` — e.g. `AuraAlbums-M2-20260901-a3f91c2.dmg`.
+- Drop it in `builds/` with a matching `builds/<same-name>.md` stating: what works, what is stubbed, what is known broken, and what specifically to look at.
+- **Apple Silicon native**, per decision D4 and the competitive note in `COMPETITIVE-MATRIX.md`. A universal binary is fine; a Rosetta-only build is not.
+
+**Signing, stated honestly:** proper notarization needs a paid Apple Developer
+account. Until that exists, ship an **ad-hoc signed** `.dmg` and put the exact
+first-run instructions in the build note (right-click → Open, or the
+`xattr -dr com.apple.quarantine` command). **Do not claim a build is notarized
+when it is not**, and do not silently disable Gatekeeper protections on my
+machine. Flag when the developer account becomes the blocker.
+
+**A "walking skeleton" DMG is due at the end of Phase 0** — an app that launches,
+shows the shell with real Auralense-derived styling, and does almost nothing
+else. Its purpose is to prove the packaging pipeline works before there is
+anything to lose, and to let me see the visual direction immediately.
+
+**Per-milestone DMG expectations:**
+
+| Milestone | What I should be able to do in the DMG |
+|---|---|
+| Phase 0 | Launch; see the styled shell; About shows version and build sha |
+| M1 | Point at a folder, watch 3,000 photos ingest, browse and filter them |
+| M2 | Design a spread by hand, undo everything, see overlays and snapping |
+| **M3** | **Import → configure → place → export a real printable file** |
+| M4 | Auto-build an album and cycle layout candidates |
+| M5 | Typography and preflight |
+| M6 | Subject-aware crop |
+| M7 | Publish to Auralense; installers on both platforms |
+
+## 6.5.2 The UI must look like Auralense
+
+**Read first:** `DESIGN-SYSTEM.md` (rewritten for this), and the source of truth
+`auralense/design_guidelines.json`.
+
+AuraAlbums and Auralense are one product family. Chrome — panels, toolbars,
+dialogs, start window, preferences — uses **Auralense tokens unmodified**:
+`#0A0A0C` base, `#141417` surface, white accent, `rgba(255,255,255,0.05)`
+borders, glass and flat-card surface treatments, 2xl card radii, full-radius
+buttons, Cabinet Grotesk headings, Manrope body, and the uppercase
+`0.2em`-tracked overline.
+
+**One deliberate exception, and do not "fix" it:** canvas affordances —
+selection handles, snap guides, crop overlays — may **not** use Auralense's white
+accent, because white is invisible against a white album page and against high-key
+photographs. `DESIGN-SYSTEM.md` §1.2 specifies the canvas palette. This is
+divergence for a functional reason.
+
+**Two things to verify rather than assume:**
+1. Cabinet Grotesk and Manrope licences must permit redistribution inside a commercial desktop application. Web usage on Auralense does not grant that by itself. Check, report the finding with the licence text, and fall back to system faces if it does not hold.
+2. Auralense's spacing scale is built for marketing pages and is far too loose for a tool. Use the desktop scale in `DESIGN-SYSTEM.md` §2, not the web one.
+
+Every DMG build note includes screenshots so the visual match can be judged
+directly.
+
+## 6.5.3 Auralense interconnection — full scope
+
+`J-API-ARCHITECTURE.md` §4 specifies the proofing bridge. The broader
+integration, in priority order:
+
+| # | Capability | Direction | Sub-project |
+|---|---|---|---|
+| 1 | **Publish album for proofing** — structured spreads with element ids, 1600 px proof derivatives | AuraAlbums → Auralense | P9 |
+| 2 | **Comments and approvals** anchored to `elementId`, resolving to a canvas selection | Auralense → AuraAlbums | P9 |
+| 3 | **Import a project from Auralense** — client, event, date, album spec pre-filled from the CRM record | Auralense → AuraAlbums | P9 |
+| 4 | **Import culled selects** — pull the photographer's chosen set straight from the Auralense gallery instead of hunting a folder | Auralense → AuraAlbums | P9 |
+| 5 | **Round and approval state** written back so the CRM shows album status | AuraAlbums → Auralense | P9 |
+
+**Hard constraints, no exceptions:**
+- Auth is a **scoped API token in the macOS Keychain**. Never in the project bundle, never in preferences, never in logs.
+- **No face vectors, no identity data, no original-resolution imagery** crosses the bridge — consistent with the Auralense egress principle.
+- **Every integration point degrades.** With no Auralense account, no network, or an old Auralense build, AuraAlbums remains fully usable via folder import and PDF proof export. The bridge is a fast path, never a dependency.
+- Items 3–5 require Auralense-side endpoints that **do not exist yet**. Specify them, propose them in `worklog/proposals/`, and **do not modify the Auralense codebase** without an explicit go-ahead. It is a live product.
+
+---
+
 # PART 7 — First actions, in order
 
 1. Read `docs/00-INDEX.md`, then `A-PRD.md`, then `O-ROADMAP.md`. **Then this document again.**
@@ -504,6 +588,9 @@ A task is done when **all** of these are true. Not most.
 3. Task 0.1 — toolchain, module skeleton, layering gate.
 4. Task 0.2 — CI on both platforms, with the licence gate live.
 5. Task 0.3 — spikes **U2, U4, U3** first; they can invalidate the architecture. Then U1, U5.
-6. Report spike results with raw output before starting P0.
+6. Task 0.4 — the **walking-skeleton `.dmg`**: an app that launches, shows the Auralense-styled shell, and reports its version and build sha. Ship it to `builds/` with a build note and screenshots.
+7. Report spike results with raw output before starting P0.
 
 **Do not start P0 until the spikes are reported and the results accepted.**
+**Do ship the walking-skeleton DMG before then** — it proves the packaging
+pipeline and lets the visual direction be judged while the spikes run.

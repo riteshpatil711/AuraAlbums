@@ -1,67 +1,110 @@
 # Design System
 
-Original visual language. Owes nothing to any reference product's appearance.
+**Derived from Auralense.** AuraAlbums and Auralense are one product family and
+must look like it. The source of truth is `auralense/design_guidelines.json` —
+read it, do not work from this summary alone, and do not re-derive tokens that
+already exist there.
 
-**The governing idea:** the photographs are the only saturated colour on screen.
-Everything the application draws is neutral, so that a designer's judgement of
-colour, contrast and warmth is made against the image and not against our
-chrome. This is not a stylistic preference — a coloured UI adjacent to a
-photograph measurably shifts how its colour is perceived, and this application
-exists to help people judge photographs.
+**The governing tension:** Auralense's language is dark, jewel-toned and
+high-contrast, which suits a marketing site and a CRM. AuraAlbums is a tool for
+*judging photographs*, and a coloured or high-contrast UI adjacent to an image
+measurably shifts how that image's colour and tone are perceived. So the rule is:
+
+> **Chrome matches Auralense exactly. The canvas region does not compete with the
+> photographs.**
+
+Everything outside the canvas — panels, toolbars, dialogs, start window,
+preferences — uses Auralense tokens unmodified. The canvas surround and the
+album page are governed by §1.2 below, and that is a functional requirement,
+not a style preference.
 
 ---
 
 ## 1. Colour
 
-Neutral, near-achromatic, with exactly one accent.
+### 1.1 Chrome — Auralense tokens, unmodified
 
 ```
-Surface     canvas-bg      #1B1C1E    the area around the spread
-            panel          #232427
-            panel-raised   #2A2B2F
-            divider        #34363B
+Background   base           #0A0A0C
+             surface        #141417
+             surface_hover  #1C1C20
 
-Content     text-primary   #E8E9EB
-            text-secondary #9BA0A8
-            text-disabled  #61666E
+Text         primary        #FFFFFF
+             secondary      #A1A1AA
+             muted          #71717A
 
-Accent      accent         #4C8DFF    selection, focus, active state
-            accent-muted   #2E4B7A
+Border       default        rgba(255,255,255,0.05)
+             hover          rgba(255,255,255,0.15)
+             focus          rgba(255,255,255,0.30)
 
-Status      error          #FF5C5C
-            warning        #F0A83A
-            success        #4FBF7B
-            info           #6BA8D8
-
-Paper       page-white     #FFFFFF    the album page itself — never tinted
-            page-shadow    rgba(0,0,0,0.45)
+Accent       primary        #FFFFFF
+             primary_hover  #E4E4E7
+             success        #10B981
 ```
 
-A **light theme** ships with the same structure and inverted surfaces. The album
-page is `#FFFFFF` in both. Tinting a page preview is a correctness bug, not a
-theme choice.
+Auralense surface treatments carry over: glass panels
+(`backdrop-blur` over `black/40` with a `white/10` border), flat cards on
+`#141417` with `white/5` borders that brighten on hover, 2xl radii on cards,
+full radii on buttons, xl on inputs.
 
-**Overlay colours** — bleed, trim, safe area, gutter, low-resolution — are drawn
-in the accent hue at low opacity with dashed strokes, and are readable over both
-light and dark photographs. Every overlay is also distinguishable without colour,
-by stroke pattern, for accessibility ([E](E-INTERACTION-SPEC.md) §6).
+Status colours beyond `success` are not defined in the Auralense file. **RECOMMENDED**
+additions, to be confirmed against Auralense before use so both products stay
+consistent: `error #F87171`, `warning #FBBF24`, `info #60A5FA`.
+
+### 1.2 Canvas region — the deliberate exception
+
+```
+canvas-surround   #0A0A0C   Auralense base, unmodified
+page-white        #FFFFFF   the album page. NEVER tinted, in any theme
+page-shadow       rgba(0,0,0,0.55)
+```
+
+**Selection and canvas affordances may not use `accent.primary` (`#FFFFFF`).**
+White selection handles, snap guides and crop overlays are invisible against a
+white album page and against high-key photographs, which is most wedding work.
+Canvas affordances use a distinct hue with a contrasting outline so they read
+over any image:
+
+```
+selection    #4C8DFF  with a 1px rgba(0,0,0,0.6) outline
+snap-guide   #10B981  Auralense success — already in the family
+overlay      bleed / trim / safe area / gutter: accent hue, low opacity,
+                      dashed, each distinguishable by stroke pattern alone
+```
+
+This is the one place AuraAlbums diverges from Auralense, it is divergence for a
+functional reason, and it is recorded here so nobody "fixes" it later.
+
+A **light theme** ships with inverted chrome surfaces. `page-white` is `#FFFFFF`
+in both. Tinting a page preview is a correctness bug, not a theme choice.
 
 ---
 
 ## 2. Typography
 
-UI type is the platform's system face — SF on macOS, Segoe UI Variable on
-Windows. A custom UI typeface is an unnecessary download and reads as
-un-native.
+**Auralense faces, adapted to desktop density.** Headings in **Cabinet Grotesk**
+(light / bold / black), body in **Manrope** (regular / medium / semibold),
+matching `design_guidelines.json`.
 
-| Role | Size | Weight | Use |
-|---|---|---|---|
-| Display | 20 | 600 | Start window headings |
-| Title | 16 | 600 | Panel and sheet headings |
-| Body | 13 | 400 | Default |
-| Label | 12 | 500 | Field labels, tabs |
-| Caption | 11 | 400 | Secondary information |
-| Numeric | 12 | 400 | **Tabular figures**, monospaced digits |
+**Before bundling either font, verify its licence permits redistribution inside a
+commercial desktop application** — web-font usage on Auralense does not by itself
+grant desktop embedding rights. This is a check to perform, not an assumption to
+carry. If either licence does not permit it, fall back to the platform system
+face for that role and record the deviation.
+
+Auralense's web hierarchy (`text-4xl` headings, `py-20` sections) is built for
+marketing pages and is far too loose for a tool where the canvas must dominate.
+Desktop scale:
+
+| Role | Face | Size | Weight | Use |
+|---|---|---|---|---|
+| Display | Cabinet Grotesk | 20 | Light | Start window headings |
+| Title | Cabinet Grotesk | 15 | Medium | Panel and sheet headings |
+| Overline | Manrope | 10 | Bold, `0.2em` tracking, uppercase | Section labels — an Auralense signature worth keeping |
+| Body | Manrope | 13 | Regular | Default |
+| Label | Manrope | 12 | Medium | Field labels, tabs |
+| Caption | Manrope | 11 | Regular | Secondary information |
+| Numeric | Manrope | 12 | Regular, **tabular figures** | All measurements |
 
 Numeric fields use tabular figures without exception, so a column of
 measurements aligns and a value changing from `120.0` to `99.5` does not shift
